@@ -110,6 +110,15 @@ button.hue.hue[aria-pressed=true]{background:var(--h);color:#fff}
 .sw button{font-size:12px;padding:2px 10px}
 .sw button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tp{margin:10px 0;border:1px solid var(--line);border-radius:8px}
+.tp summary{padding:9px 12px}
+.tp summary span{margin-left:10px;font-weight:400;font-size:13px;color:var(--sub)}
+.tp>div{max-height:260px;overflow-y:auto;border-top:1px solid var(--line);padding:4px 0}
+.tp label{display:flex;gap:10px;align-items:center;margin:0;padding:7px 14px;font-weight:400;cursor:pointer}
+.tp label:hover{background:var(--soft)}
+.tp i{width:10px;height:10px;border-radius:50%;background:var(--h)}
+.tp small{margin-left:auto;color:var(--sub)}
+.tp>div>.sub{display:block;padding:7px 14px}
 </style>
 </head>
 <body>
@@ -183,6 +192,7 @@ function hero(el,preview){const src=(S.hero||{}).i;el.hidden=!src;if(!src){el.in
 function heroBox(){const has=(S.hero||{}).i;open(`<div class="body"><h2>헤더 사진</h2><div class="hero" id="pv"></div><div class="row"><button class="main" data-act="pickhero">사진 선택</button>${has?'<button data-act="nohero">사진 빼기</button>':''}</div>${has?Object.entries(HERO).map(([k,[n,min,max,,u]])=>`<label>${n} <output>${hv(k)}${u}</output><input type="range" data-hero="${k}" min="${min}" max="${max}" value="${hv(k)}"></label>`).join('')+'<p class="sub">가로·세로 위치는 사진이 잘린 방향으로 움직여요. 안 움직이면 조금 확대해 보세요.</p>':''}<p id="err" role="alert"></p><div class="row">${close}</div></div>`);hero($('#pv'),true)}
 function render(){
  if(S.name==='나의 시나리오 서가')S.name='시나리오 개요 정리';
+ allTags();
  hero($('#hero'));
  paint();favicon();
  if(cur!=='all'&&!shown().some(c=>c.id===cur))cur='all';
@@ -282,8 +292,7 @@ function form(x){const n={id:x.id||uid(),c:x.c||'',t:x.t||'',g:x.g||'',i:x.i||''
 <label>표지 표시<input data-f="st" list="stlist" value="${esc(n.st)}" placeholder="예: 번역 전, 번역 진행 중, 번역 완료 (비우면 표시 없음)"></label>
 <datalist id="stlist">${[...new Set(['번역 전','번역 진행 중','번역 완료',...S.items.map(y=>String(y.st||'').trim()).filter(Boolean)])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
 <div class="sw" id="stsw"><b>표시 색</b>${swatches('data-e="sc"',own(S.sc,n.st.trim()))}</div>
-<input data-f="g" value="${esc(n.g)}" placeholder="태그 (쉼표로 구분, 예: 인원:1인)" aria-label="태그">
-<div id="tcs">${tagRows(n.g)}</div>
+<details class="tp"><summary>태그 선택<span id="tpv">${esc(typed(n.g).map(t=>part(t)[1]).join(', '))}</span></summary><div>${allTags().map(t=>{const c=own(S.tc,t),p=part(t);return `<label><input type="checkbox" data-tg="${esc(t)}" ${typed(n.g).includes(t)?'checked':''}>${c?'<i'+tint(c)+'></i>':''}${esc(p[1])}${p[0]==='태그'?'':'<small>'+esc(p[0])+'</small>'}</label>`}).join('')||'<span class="sub">첫 화면의 ‘태그 만들기’에서 먼저 태그를 만들어 주세요.</span>'}</div></details>
 <select data-f="c" aria-label="룰"><option value="">미분류</option>${S.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===n.c?'selected':''}>${esc(c.n)}</option>`).join('')}</select>
 <div class="ptabs">${ptabs(n.p,at)}<button data-e="newtab">+ 탭</button></div>
 <div class="rule"><input data-f="tab" value="${esc(n.p[at].n)}" aria-label="탭 이름">${n.p.length>1?'<button data-e="deltab">탭 삭제</button>':''}</div>
@@ -295,13 +304,11 @@ ${n.p[at].b.map((b,i)=>`<div class="blk"><div class="ctl"><span>${KIND[b.k]}</sp
   dlg.querySelectorAll('[data-r]').forEach(el=>{el.oninput=()=>{const b=n.p[at].b[el.dataset.r];b.r=clean(el.innerHTML);b.x=el.innerText;commit()};
    el.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))}});
   dlg.querySelectorAll('[data-f],[data-b]').forEach(el=>el.oninput=()=>{const d=el.dataset;
-   if(d.b)n.p[at].b[d.i][d.b]=el.value;else if(d.f==='tab'){n.p[at].n=el.value;dlg.querySelector(`[data-n="${at}"]`).textContent=el.value}else n[d.f]=el.value;if(d.f==='g')dlg.querySelector('#tcs').innerHTML=tagRows(n.g);if(d.f==='st'){const on=own(S.sc,n.st.trim());dlg.querySelectorAll('#stsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===on))}if(d.f==='cv')dlg.querySelector('.body>.cover').style.background=el.value;commit()});
+   if(d.b)n.p[at].b[d.i][d.b]=el.value;else if(d.f==='tab'){n.p[at].n=el.value;dlg.querySelector(`[data-n="${at}"]`).textContent=el.value}else n[d.f]=el.value;if(d.f==='st'){const on=own(S.sc,n.st.trim());dlg.querySelectorAll('#stsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===on))}if(d.f==='cv')dlg.querySelector('.body>.cover').style.background=el.value;commit()});
+  dlg.querySelectorAll('[data-tg]').forEach(el=>el.onchange=()=>{const L=typed(n.g),t=el.dataset.tg;n.g=(el.checked?[...L,t]:L.filter(v=>v!==t)).join(', ');$('#tpv').textContent=typed(n.g).map(v=>part(v)[1]).join(', ');commit()});
   dlg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{at=+b.dataset.n;draw()});
-  const tcs=dlg.querySelector('#tcs');tcs.onclick=e=>{const b=e.target.closest('button');if(!b)return;
-   S.tc={...S.tc,[b.dataset.ft]:b.dataset.v};commit();tcs.innerHTML=tagRows(n.g)};
   dlg.querySelectorAll('[data-e]').forEach(el=>el.onclick=()=>{const d=el.dataset,B=n.p[at].b,i=+d.i,e=d.e;
    if((e==='del'||e==='deltab')&&!d.sure){d.sure=1;el.textContent='한 번 더 누르면 삭제';return}
-   if(e==='tag'){const L=typed(n.g);n.g=(L.includes(d.t)?L.filter(t=>t!==d.t):[...L,d.t]).join(', ');commit();return draw()}
    if(e==='sc'){const t=n.st.trim();if(!t){$('#err').textContent='표지 표시 글자를 먼저 입력해 주세요.';return}
     S.sc={...S.sc,[t]:d.v};commit();return draw()}
    if(e==='nocover'){n.i='';commit();return draw()}
@@ -321,10 +328,22 @@ ${S.cats.map(c=>`<div class="rule"><input data-name="${esc(c.id)}" value="${esc(
 <div class="rule"><input id="nc" placeholder="새 룰 이름"><button data-act="addcat">추가</button></div>
 <p>숨긴 룰의 시나리오는 복사한 코드에도 들어가지 않아요. 삭제한 룰의 시나리오는 ‘미분류’로 남아요.</p>${close}</div>`)}
 const typed=g=>[...new Set(String(g||'').split(',').map(t=>t.trim()).filter(Boolean))];
-function tagRows(g){return typed(g).map(t=>`<div class="sw"><b>${esc(part(t)[1])} 색</b>${swatches(`data-ft="${esc(t)}"`,own(S.tc,t))}</div>`).join('')}
-function tagColors(){const L=[...new Set([...S.items].reverse().flatMap(y=>typed(y.g)))],top=dlg.scrollTop;
- open(`<div class="body"><h2>태그 색</h2><p class="sub">고른 색은 카드, 개요 화면, 태그 모아보기에 모두 반영돼요.</p>${L.map(t=>`<div class="sw"><b title="${esc(part(t)[0])}">${esc(part(t)[1])}</b>${swatches(`data-tc="${esc(t)}"`,own(S.tc,t))}</div>`).join('')||'<p>아직 태그가 없어요.</p>'}<div class="foot row">${close}</div></div>`);
- dlg.scrollTop=top}
+const allTags=()=>(S.tags=[...new Set([...(S.tags||[]),...[...S.items].reverse().flatMap(y=>typed(y.g))])]);
+let newCol='';
+function tagBox(){const top=dlg.scrollTop;newCol='';
+ open(`<div class="body"><h2>태그 만들기</h2><label>태그 이름<input id="tn" placeholder="예: 1인, 입문 (쉼표는 쓸 수 없어요)"></label><div class="sw" id="ncsw"><b>색</b>${swatches('data-nc="1"','')}</div><p id="err" role="alert"></p><button class="main" data-act="addtag">태그 추가</button><h3>만든 태그</h3><p class="sub">이름이나 색을 바꾸면 모든 시나리오에 반영돼요.</p>${allTags().map(t=>`<div class="blk"><div class="rule"><input data-ren="${esc(t)}" value="${esc(t)}" aria-label="태그 이름"><button data-tagdel="${esc(t)}">삭제</button></div><div class="sw">${swatches(`data-tc="${esc(t)}"`,own(S.tc,t))}</div></div>`).join('')||'<p>아직 태그가 없어요.</p>'}<div class="foot row">${close}</div></div>`);
+ dlg.scrollTop=top;
+ $('#tn').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addTag()}}}
+function addTag(){const t=$('#tn').value.trim();
+ if(!t||t.includes(',')){$('#err').textContent='쉼표 없이 태그 이름을 입력해 주세요.';return}
+ if(allTags().includes(t)){$('#err').textContent='이미 있는 태그예요.';return}
+ S.tags.push(t);S.tc={...S.tc,[t]:newCol};render();save();tagBox();$('#tn').focus()}
+function renameTag(el){const old=el.dataset.ren,t=el.value.trim();
+ if(!t||t===old||t.includes(',')||allTags().includes(t)){el.value=old;return}
+ S.tags=S.tags.map(v=>v===old?t:v);S.items.forEach(y=>{y.g=[...new Set(typed(y.g).map(v=>v===old?t:v))].join(', ')});
+ S.tc={...S.tc,[t]:own(S.tc,old)};delete S.tc[old];if(sel.delete(old))sel.add(t);
+ const row=el.closest('.blk');el.dataset.ren=t;row.querySelector('[data-tagdel]').dataset.tagdel=t;row.querySelectorAll('[data-tc]').forEach(b=>b.dataset.tc=t)}
+function dropTag(t){S.tags=allTags().filter(v=>v!==t);S.items.forEach(y=>{y.g=typed(y.g).filter(v=>v!==t).join(', ')});if(S.tc)delete S.tc[t]}
 function code(){
  const ids=S.cats.filter(c=>c.h).map(c=>c.id);
  const pub={tc:S.tc,sc:S.sc,icon:okIcon(),about:S.about,theme:S.theme,hero:S.hero,cover:S.cover,font:S.font,name:S.name,cats:shown(),items:S.items.filter(x=>!ids.includes(x.c))};
@@ -359,8 +378,11 @@ document.addEventListener('click',e=>{
  else if(a==='rules')rules();
  else if(a==='colors')colors();
  else if(a==='icon')iconBox();
- else if(a==='tagcol'){dlg.scrollTop=0;tagColors()}
- else if(d.tc){S.tc={...S.tc,[d.tc]:d.v};render();save();tagColors()}
+ else if(a==='tagbox'){tagBox();dlg.scrollTop=0}
+ else if(a==='addtag')addTag();
+ else if(d.nc){newCol=d.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+ else if(d.tc){S.tc={...S.tc,[d.tc]:d.v};b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();save()}
+ else if(d.tagdel&&sure()){dropTag(d.tagdel);render();save();tagBox()}
  else if(a==='pickicon')pickIcon();
  else if(a==='noicon'){delete S.icon;render();save();iconBox()}
  else if(a==='hero')heroBox();
@@ -386,6 +408,7 @@ dlg.addEventListener('input',e=>{const t=e.target,k=t.dataset.hero;if(!k)return;
 dlg.addEventListener('change',e=>{const t=e.target,d=t.dataset,find=id=>S.cats.find(c=>c.id===id);
  if(d.hero){}
  else if('cover' in d)S.cover=t.value;
+ else if(d.ren)renameTag(t);
  else if(d.name)find(d.name).n=t.value.trim()||find(d.name).n;
  else if(d.hide)find(d.hide).h=t.checked;
  else if(t.id==='nm')S.name=t.value.trim()||S.name;
@@ -394,7 +417,7 @@ dlg.addEventListener('change',e=>{const t=e.target,d=t.dataset,find=id=>S.cats.f
  else return;
  render();save()});
 if(!EDIT)return render();
-$('#tools').innerHTML='<button class="main" data-act="add">시나리오 추가</button><button data-act="code">코드 복사</button><button data-act="backupbox">백업</button><button data-act="loadbox">불러오기</button><details class="menu"><summary class="btn">설정</summary><div><button data-act="title">사이트 제목</button><button data-act="about">사이트 설명</button><button data-act="hero">헤더 사진</button><button data-act="rules">룰 관리</button><button data-act="colors">색상·폰트</button><button data-act="tagcol">태그 색</button><button data-act="icon">사이트 아이콘</button><button data-act="slim">사진 용량 줄이기</button></div></details>';
+$('#tools').innerHTML='<button class="main" data-act="add">시나리오 추가</button><button data-act="tagbox">태그 만들기</button><button data-act="code">코드 복사</button><button data-act="backupbox">백업</button><button data-act="loadbox">불러오기</button><details class="menu"><summary class="btn">설정</summary><div><button data-act="title">사이트 제목</button><button data-act="about">사이트 설명</button><button data-act="hero">헤더 사진</button><button data-act="rules">룰 관리</button><button data-act="colors">색상·폰트</button><button data-act="icon">사이트 아이콘</button><button data-act="slim">사진 용량 줄이기</button></div></details>';
 document.addEventListener('click',e=>{const m=$('.menu');if(m&&(!e.target.closest('summary')))m.open=false});
 $('#tools').hidden=true;
 const ready=()=>{navigator.storage?.persist?.();$('#tools').hidden=false;render()};
